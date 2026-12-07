@@ -1,0 +1,40 @@
+---
+- name: Развёртывание сайта из шаблонов
+  hosts: web
+  become: true
+
+  vars:
+    app_name: Веб-стенд Никиты
+    root_dir: /var/www/nikita-template-site
+    nginx_port: 8094
+
+  tasks:
+    - name: Создать корневой каталог сайта
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Сформировать страницу
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Настроить Nginx
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/nginx -t -c %s
+
+    - name: Перечитать конфигурацию Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
